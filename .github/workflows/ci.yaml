@@ -101,8 +101,9 @@ jobs:
 
       - run: go vet ./...
 
-      # Pinned so CI and local runs agree; v0.7.0 is staticcheck 2026.1.
-      - run: go run honnef.co/go/tools/cmd/staticcheck@v0.7.0 ./...
+      # Pinned so CI and local runs agree; v0.8.2 is staticcheck 2026.2.2, the
+      # first pinned release that reads Go 1.27 export data.
+      - run: go run honnef.co/go/tools/cmd/staticcheck@v0.8.2 ./...
 
       # pgstore requires the password file to be a regular 0600 file owned by
       # the current user.
