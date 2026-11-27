@@ -193,11 +193,6 @@ var terminalStepStatuses = []string{
 	store.StepDone, store.StepSkipped, store.StepSuperseded, store.StepFailedRouted,
 }
 
-// placeholders renders `?, ?, …` for an IN clause of n values.
-func placeholders(n int) string {
-	return strings.TrimSuffix(strings.Repeat("?, ", n), ", ")
-}
-
 // liveIssueScope reads `issues.scope_globs` — the column `--scope` writes.
 func liveIssueScope(st store.Store, issueID int) ([]string, error) {
 	stored, err := st.IssueScopeGlobs(issueID)

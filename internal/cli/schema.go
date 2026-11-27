@@ -1,11 +1,6 @@
 package cli
 
 import (
-	"errors"
-
-	"github.com/ALT-F4-LLC/docket/internal/output"
-	"github.com/ALT-F4-LLC/docket/internal/schema"
-	"github.com/ALT-F4-LLC/docket/internal/store"
 	"github.com/spf13/cobra"
 )
 
@@ -33,32 +28,4 @@ unless --deprecated is passed.`,
 
 func init() {
 	rootCmd.AddCommand(schemaCmd)
-}
-
-// schemaErr maps a registry failure to its error code, per the registry's
-// refusal matrix. No new codes: every situation maps to one that already
-// exists.
-func schemaErr(err error) error {
-	// A schema-DOCUMENT refusal — the ordered_enum annotation rules, or a
-	// document the library will not compile. Payload refusals never reach here:
-	// they arise inside the saga and are mapped by the engine's own taxonomy.
-	var se *schema.Error
-	if errors.As(err, &se) {
-		return cmdErr(err, output.ErrValidation)
-	}
-	switch {
-	case errors.Is(err, store.ErrSchemaConflict),
-		errors.Is(err, store.ErrSchemaAlreadyDeprecated),
-		errors.Is(err, errSchemaInUse):
-		// Retiring twice and retiring a version a live workflow still names
-		// are both CONFLICTs: the store's state contradicts the caller's
-		// premise, and the message says which premise.
-		return cmdErr(err, output.ErrConflict)
-	case errors.Is(err, store.ErrSchemaNotFound):
-		return cmdErr(err, output.ErrNotFound)
-	case errors.Is(err, store.ErrSchemaBuiltin):
-		return cmdErr(err, output.ErrValidation)
-	default:
-		return cmdErr(err, output.ErrGeneral)
-	}
 }

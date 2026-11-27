@@ -1113,24 +1113,6 @@ func dispatchRunID(cmd *cobra.Command) (int, error) {
 	return fromVerb(verb.ParseRunRef(ref))
 }
 
-// ackSeqs parses the repeatable `--ack-reap SEQ` flag.
-//
-// A non-numeric value is refused HERE rather than reaching the engine, so the
-// error names the flag the user typed. The engine's own refusal is about a
-// seq that names no reap, which is a different mistake with a different fix.
-func ackSeqs(cmd *cobra.Command) ([]int64, error) {
-	raw, _ := cmd.Flags().GetInt64Slice("ack-reap")
-	for _, seq := range raw {
-		if seq <= 0 {
-			return nil, cmdErr(fmt.Errorf(
-				"--ack-reap %d is not an event seq; pass the `seq` of the "+
-					"`lease-reaped` event being acknowledged", seq),
-				output.ErrValidation)
-		}
-	}
-	return raw, nil
-}
-
 func init() {
 	for _, c := range []*cobra.Command{
 		dispatchOpenCmd, dispatchExtendCmd, dispatchVerifyCmd, dispatchCloseCmd,

@@ -56,12 +56,6 @@ func runSchemaShow(cmd *cobra.Command, args []string, w *output.Writer) error {
 	return nil
 }
 
-// describeMissingSchema forwards to verb.DescribeMissingSchema for
-// `schema deprecate`, which has not moved onto internal/verb yet.
-func describeMissingSchema(err error, ref string) error {
-	return verb.DescribeMissingSchema(err, ref)
-}
-
 func renderSchemaShow(s *model.Schema) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "%s\n", s.Ref())

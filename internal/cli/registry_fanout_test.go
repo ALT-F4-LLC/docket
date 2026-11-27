@@ -29,8 +29,7 @@ import (
 
 // fanoutCmd builds a command carrying the targeting flags, since a test wiring
 // a bare command never runs cobra's flag parsing (and therefore never runs
-// MarkFlagsMutuallyExclusive either — which is why the refusal is also checked
-// inside resolveRegistryTargets).
+// MarkFlagsMutuallyExclusive either).
 func fanoutCmd(conn *sql.DB, project string, all bool) *cobra.Command {
 	cmd := cmdWithDB(conn)
 	cmd.Flags().String("project", project, "")

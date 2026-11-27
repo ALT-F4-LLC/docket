@@ -563,19 +563,6 @@ func addAuthorityFlags(cmd *cobra.Command) {
 		"The standing authorization being applied (required with --authority standing-grant)")
 }
 
-// rulingAuthority parses the two flags into the value the engine records,
-// surfacing an invalid answer as a VALIDATION error to the caller rather than
-// as a refusal from inside a transaction.
-func rulingAuthority(cmd *cobra.Command) (engine.Authority, error) {
-	kind, _ := cmd.Flags().GetString("authority")
-	ref, _ := cmd.Flags().GetString("authority-ref")
-	under, err := engine.ParseAuthority(kind, ref)
-	if err != nil {
-		return engine.Authority{}, cmdErr(err, output.ErrValidation)
-	}
-	return under, nil
-}
-
 var stepHeartbeatCmd = &cobra.Command{
 	Use:   "heartbeat STEP-N",
 	Short: "Extend the lease on a claimed step",

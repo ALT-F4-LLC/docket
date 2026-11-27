@@ -65,12 +65,6 @@ func runWorkflowShow(cmd *cobra.Command, args []string, w *output.Writer) error 
 	return nil
 }
 
-// describeMissingWorkflow forwards to verb.DescribeMissingWorkflow for
-// `workflow deprecate`, which has not moved onto internal/verb.
-func describeMissingWorkflow(err error, ref string) error {
-	return verb.DescribeMissingWorkflow(err, ref)
-}
-
 func renderWorkflowShow(wf *model.Workflow) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "%s\n", wf.Ref())

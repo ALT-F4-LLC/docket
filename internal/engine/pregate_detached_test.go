@@ -828,9 +828,9 @@ func budgetKillRows(t *testing.T, conn *sql.DB, stepID int, gate string) []db.Ga
 // the gate could never fit, serves that row and spawns nothing.
 func TestClaimOnATargetWhoseDetachedRunFinishedServesItNotAKill(t *testing.T) {
 	shrinkClaimBudget(t, 2*time.Second)
-	conn, e, _, repoRoot := preGatedRun(t, nil)
+	conn, _, _, repoRoot := preGatedRun(t, nil)
 	argv, sentinel := witnessCommand(t, repoRoot, "finished-run-remeasured")
-	e = execEngineWithTrust(t, repoRoot, trust.Entry{
+	e := execEngineWithTrust(t, repoRoot, trust.Entry{
 		Name: "ac-commands", Argv: argv, ArgvSHA256: trust.ArgvSHA256(argv),
 		Repo: mustResolve(repoRoot),
 	})
@@ -873,9 +873,9 @@ func TestClaimOnATargetWhoseDetachedRunFinishedServesItNotAKill(t *testing.T) {
 // one the budget stopped and the ones it never started are all pending rows.
 func TestClaimOnATargetRecordsNoKillForAFlakyEntry(t *testing.T) {
 	shrinkClaimBudget(t, 2*time.Second)
-	conn, e, _, repoRoot := preGatedRun(t, nil)
+	conn, _, _, repoRoot := preGatedRun(t, nil)
 	argv := []string{"/bin/sleep", "30"}
-	e = execEngineWithTrust(t, repoRoot, trust.Entry{
+	e := execEngineWithTrust(t, repoRoot, trust.Entry{
 		Name: "ac-commands", Argv: argv, ArgvSHA256: trust.ArgvSHA256(argv),
 		Repo: mustResolve(repoRoot), Flaky: true,
 	})

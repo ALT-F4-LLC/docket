@@ -165,38 +165,8 @@ func IdempotencyKeyOf(db *sql.DB, scope string, entityID int) (string, bool, err
 	return key, true, nil
 }
 
-// beginIdempotentCreate is the shared prologue of every CreateXIdempotent
-// verb: check whether (scope, idempotencyKey) already recorded an entity, and
-// if not, open the transaction the caller will insert into.
-//
-// hit reports a prior call: the caller must return existingID unchanged and
-// must not touch tx (it is nil). Otherwise the caller owns tx — insert into
-// it, call RecordIdempotencyKeyTx in the same transaction when idempotencyKey
-// is non-empty, and Commit. The deferred Rollback is the caller's
-// responsibility, matching every other transaction in this package.
-//
-// An empty idempotencyKey always skips the lookup, matching the historical
-// behavior of the non-idempotent CreateX wrappers.
-func beginIdempotentCreate(db *sql.DB, scope, idempotencyKey string) (existingID int, hit bool, tx *sql.Tx, err error) {
-	if idempotencyKey != "" {
-		existingID, hit, err = LookupIdempotencyKey(db, scope, idempotencyKey)
-		if err != nil {
-			return 0, false, nil, err
-		}
-		if hit {
-			return existingID, true, nil, nil
-		}
-	}
-
-	tx, err = db.Begin()
-	if err != nil {
-		return 0, false, nil, fmt.Errorf("beginning transaction: %w", err)
-	}
-	return 0, false, tx, nil
-}
-
-// beginIdempotentCreateFingerprinted is beginIdempotentCreate for a caller that
-// fingerprints its request, so a key reused with different content is rejected
+// beginIdempotentCreateFingerprinted opens an idempotent create for a caller
+// that fingerprints its request, so a key reused with different content is rejected
 // instead of replaying an entity created for other content.
 //
 // The lookup runs inside the transaction it opens. Open's _txlock=immediate

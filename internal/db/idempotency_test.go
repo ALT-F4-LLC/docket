@@ -346,7 +346,7 @@ func TestIdempotencyKeysAreScopedPerVerb(t *testing.T) {
 	}
 
 	// A third pair, reusing the same key on the two comment scopes
-	// (beginIdempotentCreate's other two callers): each entity is created,
+	// (the two comment creates): each entity is created,
 	// and each replays only within its own scope — a doc-comment key must
 	// never satisfy a lookup against ScopeIssueComment or vice versa.
 	commentID, err := CreateCommentIdempotent(db, &model.Comment{
