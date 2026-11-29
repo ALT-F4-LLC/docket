@@ -1,14 +1,13 @@
 package cli
 
 import (
-	"database/sql"
 	"errors"
 	"fmt"
 	"strings"
 
-	"github.com/ALT-F4-LLC/docket/internal/db"
 	"github.com/ALT-F4-LLC/docket/internal/model"
 	"github.com/ALT-F4-LLC/docket/internal/output"
+	"github.com/ALT-F4-LLC/docket/internal/store"
 	"github.com/spf13/cobra"
 )
 
@@ -16,7 +15,7 @@ import (
 //
 // `workflow register`, `workflow deprecate`, and `schema register` write rows
 // that are project-scoped — UNIQUE(project_id, name, version) — but each of
-// them picked its project from getProjectID(cmd) and nowhere else. So
+// them picked its project from the working directory and nowhere else. So
 // "retire this orphaned name" and "register the current corpus" meant one
 // invocation per project, run from inside that project's checkout, with no
 // verb anywhere that would say whether the other twelve had been done. A
@@ -36,7 +35,7 @@ import (
 //
 //  2. EACH PROJECT IS JUDGED ON ITS OWN. Idempotency, conflict, and
 //     not-registered are decided per project by the same taxonomy the
-//     single-project path uses (workflowErr / schemaErr). One project's
+//     single-project path uses (verbErr). One project's
 //     CONFLICT never cancels another project's success, and never hides it:
 //     every target appears in the report with its own outcome.
 //
@@ -138,85 +137,6 @@ func addProjectReadFlag(cmd *cobra.Command, action string) {
 			"(its PREFIX, NAME, IDENTITY, or row id)", action))
 }
 
-// resolveReadProject answers which ONE project a reading verb consults: the
-// --project ref when given, else the working directory's. The ref resolves
-// through resolveProjectRef, the same function the writing verbs use, so an
-// unknown ref fails with the same error here as there — and a project whose
-// checkout is missing from this machine can still be read by prefix.
-func resolveReadProject(cmd *cobra.Command, conn *sql.DB) (int, error) {
-	ref, _ := cmd.Flags().GetString("project")
-	if ref = strings.TrimSpace(ref); ref == "" {
-		return getProjectID(cmd), nil
-	}
-	target, err := resolveProjectRef(conn, ref)
-	if err != nil {
-		return 0, err
-	}
-	return target.ID, nil
-}
-
-// resolveRegistryTargets answers which projects this invocation writes to.
-//
-// The bool is FANNED-OUT, not "found something": false means neither flag was
-// given and the caller must take its original single-project path, ambient
-// project and original payload shape included. It is a separate return rather
-// than a nil slice because "no flags" and "an empty store" are different
-// answers and only one of them is normal.
-//
-// The mutual exclusion is checked HERE as well as by cobra's
-// MarkFlagsMutuallyExclusive: cobra enforces it during flag parsing, which a
-// caller constructing a command directly (every unit test in this package)
-// never runs.
-func resolveRegistryTargets(
-	cmd *cobra.Command, conn *sql.DB,
-) (targets []*model.Project, fannedOut bool, err error) {
-	ref, _ := cmd.Flags().GetString("project")
-	ref = strings.TrimSpace(ref)
-	all, _ := cmd.Flags().GetBool("all-projects")
-
-	switch {
-	case ref != "" && all:
-		return nil, false, cmdErr(fmt.Errorf(
-			"--project and --all-projects both name the targets and disagree: "+
-				"pass one project's ref, or --all-projects for every project in "+
-				"the store"), output.ErrValidation)
-
-	case ref != "":
-		target, err := resolveProjectRef(conn, ref)
-		if err != nil {
-			return nil, false, err
-		}
-		return []*model.Project{target}, true, nil
-
-	case all:
-		projects, err := allRegistryProjects(conn)
-		if err != nil {
-			return nil, false, err
-		}
-		return projects, true, nil
-
-	default:
-		return nil, false, nil
-	}
-}
-
-// allRegistryProjects is every project in the store, the --all-projects
-// target set shared by the writing verbs and `workflow lint`.
-func allRegistryProjects(conn *sql.DB) ([]*model.Project, error) {
-	projects, err := db.ListProjects(conn)
-	if err != nil {
-		return nil, cmdErr(fmt.Errorf("listing projects: %w", err), output.ErrGeneral)
-	}
-	if len(projects) == 0 {
-		// Unreachable through the ordinary store — the default row is created
-		// at initialization — but a fan-out that silently reported zero
-		// targets would look like a success that did nothing.
-		return nil, cmdErr(fmt.Errorf(
-			"--all-projects found no projects in this store"), output.ErrNotFound)
-	}
-	return projects, nil
-}
-
 // fanoutScope names the scope a resolved target set represents.
 func fanoutScope(cmd *cobra.Command) string {
 	if all, _ := cmd.Flags().GetBool("all-projects"); all {
@@ -226,7 +146,7 @@ func fanoutScope(cmd *cobra.Command) string {
 }
 
 // registryFailureResult turns one project's error into its row in the report,
-// using the verb's OWN error taxonomy (workflowErr / schemaErr) so a fanned-out
+// using the verb's OWN error taxonomy (verbErr) so a fanned-out
 // refusal is classified exactly as the single-project refusal would be.
 func registryFailureResult(
 	p *model.Project, err error, classify func(error) error,
@@ -239,11 +159,11 @@ func registryFailureResult(
 
 	outcome := outcomeError
 	switch {
-	case errors.Is(err, db.ErrWorkflowAlreadyDeprecated),
-		errors.Is(err, db.ErrSchemaAlreadyDeprecated):
-		// The ONE sentinel workflowErr does not classify, because the
+	case errors.Is(err, store.ErrWorkflowAlreadyDeprecated),
+		errors.Is(err, store.ErrSchemaAlreadyDeprecated):
+		// The ONE sentinel the classifier does not classify, because the
 		// single-project path answers it before reaching that mapper. Retiring
-		// twice is a CONFLICT there (db.ErrWorkflowAlreadyDeprecated's own
+		// twice is a CONFLICT there (store.ErrWorkflowAlreadyDeprecated's own
 		// header: the second caller's "I am taking this out of service" is
 		// wrong), and it has to be a CONFLICT here too — a fan-out that
 		// downgraded it would make the same store answer differently depending
