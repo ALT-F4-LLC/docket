@@ -1,0 +1,9 @@
+name: docket
+template: go-cobra-cli
+visibility: public
+parameters:
+  vorpal:
+    tools:
+      - ffmpeg:8.0.1
+      - ttyd:1.7.7
+      - vhs:0.10.0

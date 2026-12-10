@@ -121,7 +121,7 @@ jobs:
           registry-backend-s3-bucket: altf4llc-vorpal-registry
           version: 0.4.1
 
-      - run: vorpal build '${{ matrix.artifact }}-shell'
+      - run: vorpal build '${{ matrix.artifact }}-dev'
 
       - run: |
           ARTIFACT_PATH=$(vorpal build --path '${{ matrix.artifact }}')/bin/docket

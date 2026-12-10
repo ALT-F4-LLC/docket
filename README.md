@@ -455,6 +455,9 @@ scripts/
 
 ### Development Setup
 
+With Vorpal and direnv installed, run `direnv allow` in the checkout to
+activate the generated `docket-dev` environment.
+
 ```bash
 git clone https://github.com/ALT-F4-LLC/docket.git
 cd docket
